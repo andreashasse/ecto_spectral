@@ -75,6 +75,13 @@ defmodule EctoSpectral.Test.Prefs do
   @type t :: %{optional(:theme) => :light | :dark, optional(:rows) => non_neg_integer()}
 end
 
+defmodule EctoSpectral.Test.Consent do
+  @moduledoc "A literal boolean, a nilable atom, and no required keys."
+  use Spectral
+
+  @type t :: %{optional(:accepted) => true, optional(:source) => atom()}
+end
+
 defmodule EctoSpectral.Test.Partial do
   @moduledoc "A type that exposes only some of its struct's fields."
   use Spectral

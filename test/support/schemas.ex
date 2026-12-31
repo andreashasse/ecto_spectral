@@ -17,6 +17,7 @@ defmodule EctoSpectral.Test.Account do
 
   import Ecto.Changeset
 
+  alias EctoSpectral.Test.Consent
   alias EctoSpectral.Test.Modes
   alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Partial
@@ -43,13 +44,14 @@ defmodule EctoSpectral.Test.Account do
     field :prefs, EctoSpectral.JSONB, module: Prefs, type: :t
     field :partial, EctoSpectral.JSONB, module: Partial, type: :t
     field :declared_jsonb, EctoSpectral.JSONB, module: Settings, type: :t
+    field :consent, EctoSpectral.JSONB, module: Consent, type: :t
 
     embeds_one :profile, EctoSpectral.Test.Profile, on_replace: :update
   end
 
   @fields ~w(
     settings required_settings shape names tags lenient_settings
-    mode number many_settings prefs partial declared_jsonb
+    mode number many_settings prefs partial declared_jsonb consent
   )a
 
   @spec changeset(Ecto.Schema.t(), map()) :: Ecto.Changeset.t()

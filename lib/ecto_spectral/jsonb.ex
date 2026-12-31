@@ -70,11 +70,13 @@ defmodule EctoSpectral.JSONB do
   A value containing a struct, an atom key or an atom value is taken as the
   typed value and kept as it is. Anything else is decoded as a document.
 
-    * A misspelled key is not an error. Spectral ignores keys the type does not
-      mention and fills missing fields from the struct defaults, so
+    * A misspelled key is not an error by default. Spectral ignores keys the type
+      does not mention and fills missing fields from the struct defaults, so
       `%{"them" => "dark"}` casts to the defaults, and a stored document with
       nothing in common with the type loads as the defaults. Validate anything
-      the type does not express with `Ecto.Changeset`.
+      the type does not express with `Ecto.Changeset`. With
+      `config :spectra, :unknown_fields, :reject` an unknown key is an error,
+      also in documents already stored.
     * A type using Spectral's `only` still casts to the whole struct. The
       excluded fields are dropped on write.
     * A value valid both ways reads as it will after a reload: with
@@ -92,10 +94,9 @@ defmodule EctoSpectral.JSONB do
       own `ArgumentError` instead, which names the field but not the reason.
 
   Postgres normalises `jsonb` numbers through `numeric`, which drops exponent
-  notation, so a `float()` of `1.0e10` comes back as the integer `10000000000`
-  and no longer matches `float()`. A column holding large-magnitude floats can
-  fail to load data this type itself wrote. `on_load_error: :error` only
-  changes which exception you get.
+  notation, so a `float()` of `1.0e10` comes back as the integer `10000000000`.
+  It loads as `1.0e10`. With `config :spectra, :float_decoding, :strict` it fails
+  to load.
 
   ## Top-level values that are not objects
 

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Requires the next releases of Spectral and spectra.
+- **Breaking**: The literal types `true` and `false` are stored as JSON booleans, not as the strings `"true"` and `"false"`. Documents already stored with the strings raise `EctoSpectral.LoadError`, or load as a string if the type also allows `String.t()`. `boolean()` is not affected. Update stored documents when you upgrade, for example for a type `%{accepted: true}` in the column `consent`:
+
+  ```sql
+  UPDATE accounts SET consent = jsonb_set(consent, '{accepted}', 'true')
+  WHERE consent->'accepted' = '"true"'
+  ```
+- **Breaking**: With `float() | integer()`, a stored `1` loads as `1.0`. Put `integer()` first to keep it an integer.
+- `nil` in an `atom()` field is stored as `"nil"`, not as `null`. Documents stored with `null` still load, but a query that compares whole documents does not match them.
+- `cast/2` accepts a whole number for `float()` in a document.
+
+### Fixed
+- A large `float()` such as `1.0e10`, which Postgres returns as an integer, now loads.
+
 ## [0.2.0] - 2026-10-31
 
 ### Changed
