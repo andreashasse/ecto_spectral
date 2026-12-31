@@ -636,10 +636,12 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
 
     changeset =
       Account.changeset(%Account{}, %{
-        "required_settings" => %{"them" => "dark"}
+        "required_settings" => %{"them" => "dark"},
+        "prefs" => %{"them" => "dark"}
       })
 
     assert {"unknown_field at them", _opts} = changeset.errors[:required_settings]
+    assert {"unknown_field at them", _opts} = changeset.errors[:prefs]
 
     account = TestRepo.insert!(%Account{required_settings: %Settings{}})
     TestRepo.query!(~s|UPDATE accounts SET settings = '{"them":"dark"}'::jsonb|)

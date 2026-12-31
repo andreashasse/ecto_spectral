@@ -266,9 +266,19 @@ defmodule EctoSpectral.JSONB do
 
     case {encoded, decoded} do
       {{:ok, _encoded}, {:ok, term}} -> {:ok, term}
-      {{:ok, _encoded}, {:error, _errors}} -> {:ok, value}
+      {{:ok, encoded}, {:error, errors}} -> cast_encodable(value, encoded, errors, module, type)
       {_encoded, {:ok, term}} -> {:ok, term}
       {_encoded, {:error, errors}} -> cast_error(errors)
+    end
+  end
+
+  # Encoding ignores keys the type does not have. When every key of a map type
+  # is optional it therefore accepts any string-keyed document and writes `{}`,
+  # so the value counts as a term only if it survives the round trip.
+  defp cast_encodable(value, encoded, errors, module, type) do
+    case Spectral.decode(encoded, module, type, :json, [:pre_decoded]) do
+      {:ok, ^value} -> {:ok, value}
+      _lost -> cast_error(errors)
     end
   end
 

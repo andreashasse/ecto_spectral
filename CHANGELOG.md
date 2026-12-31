@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A large `float()` such as `1.0e10`, which Postgres returns as an integer, now loads.
+- `cast/2` returns an error for an invalid document when every key of a map type is optional. Before, it accepted the document and stored `{}`.
 
 ## [0.2.0] - 2026-10-31
 
