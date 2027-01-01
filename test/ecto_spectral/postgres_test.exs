@@ -585,6 +585,7 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
 
   alias EctoSpectral.LoadError
   alias EctoSpectral.Test.Account
+  alias EctoSpectral.Test.Limits
   alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Settings
 
@@ -598,6 +599,20 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
         :error -> Application.delete_env(:spectra, key)
       end
     end)
+  end
+
+  test "field_case: :camel changes the stored keys, except for a type with field_case: :none" do
+    put_config(:field_case, :camel)
+    limits = %Limits{max_items: 5}
+    camel = Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: Limits, type: :t)
+    stored = Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: Limits, type: :stored)
+
+    assert {:ok, %{"maxItems" => 5}} == Ecto.Type.dump(camel, limits)
+    # The old key is unknown, so the field gets its default.
+    assert {:ok, %Limits{max_items: 10}} == Ecto.Type.load(camel, %{"max_items" => 5})
+
+    assert {:ok, %{"max_items" => 5}} == Ecto.Type.dump(stored, limits)
+    assert {:ok, limits} == Ecto.Type.load(stored, %{"max_items" => 5})
   end
 
   test "nil_fields: :null stores a nil field as JSON null, not the string \"null\"" do

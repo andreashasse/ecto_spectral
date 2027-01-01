@@ -104,3 +104,15 @@ defmodule EctoSpectral.Test.Boxes do
   @type box(value) :: %{value: value}
   @type int_box :: box(integer())
 end
+
+defmodule EctoSpectral.Test.Limits do
+  @moduledoc "Field names of two words, for the field_case setting."
+  use Spectral
+
+  defstruct max_items: 10
+
+  @type t :: %__MODULE__{max_items: integer()}
+
+  spectral(field_case: :none)
+  @type stored :: %__MODULE__{max_items: integer()}
+end

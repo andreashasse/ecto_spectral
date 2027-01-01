@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking**: With `float() | integer()`, a stored `1` loads as `1.0`. Put `integer()` first to keep it an integer.
 - `nil` in an `atom()` field is stored as `"nil"`, not as `null`. Documents stored with `null` still load, but a query that compares whole documents does not match them.
 - `cast/2` accepts a whole number for `float()` in a document.
+- The new setting `config :spectra, :field_case, :camel` also changes the keys of stored documents. Put `spectral field_case: :none` on each stored type to keep its keys.
 
 ### Fixed
 - A large `float()` such as `1.0e10`, which Postgres returns as an integer, now loads.

@@ -33,10 +33,10 @@ defmodule EctoSpectral.MixProject do
     [
       # TODO: revert both to hex versions once the next spectra and spectral are released.
       {:spectral,
-       github: "andreashasse/spectral", ref: "be844db3a73232966910f6c7b45f60619db719ad"},
+       github: "andreashasse/spectral", ref: "47573406ca7ba680cb9eb6e4649b6e590627bf6f"},
       {:spectra,
        github: "andreashasse/spectra",
-       ref: "3c9f8071029ed6f2b0f4707a358d5ce86134d5af",
+       ref: "454e246137cd587bc51152c91088bdf5d7c5fac3",
        override: true},
       {:ecto, "~> 3.12"},
       # Only the tests talk to a database.

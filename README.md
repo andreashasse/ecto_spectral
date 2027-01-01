@@ -135,6 +135,9 @@ kept as it is. Anything else is decoded as a document.
   defaults. Validate anything the type does not express with `Ecto.Changeset`. With
   `config :spectra, :unknown_fields, :reject` an unknown key is an error, also in documents
   already stored.
+- **`config :spectra, :field_case, :camel` changes the keys of stored documents.** A document
+  stored with `max_items` then loads with the default of that field, or fails to load if the
+  field is required. Put `spectral field_case: :none` on each stored type to keep its keys.
 - **Fields a type leaves out survive until the row is written.** A type using Spectral's
   `only` still casts to the whole struct, and the excluded fields are dropped on write.
 - **A value valid both ways reads as it will after a reload.** With `:dark | String.t()`,
