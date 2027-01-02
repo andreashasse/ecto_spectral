@@ -465,13 +465,56 @@ defmodule EctoSpectral.PostgresTest do
       assert reload(account).number == %Numbers{value: 2.5}
     end
 
-    test "a float in exponent notation comes back as an integer and no longer loads" do
+    test "a float in exponent notation comes back as an integer and loads as a float" do
       # Postgres stores jsonb numbers as numeric, which drops the exponent, so
-      # 1.0e10 is read back as 10000000000 and stops matching float().
+      # 1.0e10 is read back as 10000000000.
       account = insert!(%{number: %Numbers{value: 1.0e10}})
 
       assert raw(account, "number") == %{"value" => 10_000_000_000}
+      assert reload(account).number == %Numbers{value: 1.0e10}
+    end
+  end
+
+  describe "literal booleans" do
+    test "are stored as JSON booleans" do
+      account = insert!(%{consent: %{accepted: true}})
+
+      assert raw(account, "consent") == %{"accepted" => true}
+      assert reload(account).consent == %{accepted: true}
+    end
+
+    test "written as strings by older versions load only after an UPDATE" do
+      account = insert!()
+
+      TestRepo.query!(
+        ~s|UPDATE accounts SET consent = '{"accepted":"true"}'::jsonb WHERE id = $1|,
+        [account.id]
+      )
+
       assert_raise LoadError, fn -> reload(account) end
+
+      # The statement the changelog gives.
+      TestRepo.query!("""
+      UPDATE accounts SET consent = jsonb_set(consent, '{accepted}', 'true')
+      WHERE consent->'accepted' = '"true"'
+      """)
+
+      assert reload(account).consent == %{accepted: true}
+    end
+  end
+
+  describe "nil in an atom() field" do
+    test "is stored by name, and a null from an older version still loads" do
+      account = insert!(%{consent: %{source: nil}})
+
+      assert raw(account, "consent") == %{"source" => "nil"}
+      assert reload(account).consent == %{source: nil}
+
+      TestRepo.query!(~s|UPDATE accounts SET consent = '{"source":null}'::jsonb WHERE id = $1|, [
+        account.id
+      ])
+
+      assert reload(account).consent == %{source: nil}
     end
   end
 
@@ -532,30 +575,74 @@ defmodule EctoSpectral.PostgresTest do
   end
 end
 
-defmodule EctoSpectral.PostgresNilFieldsTest do
+defmodule EctoSpectral.PostgresSpectraConfigTest do
   @moduledoc """
-  A nil field written as JSON null, with `config :spectra, :nil_fields, :null`.
+  The column under spectra settings that change what is read or written.
 
-  Not async: it changes the application environment every encode reads.
+  Not async: it changes the application environment every call reads.
   """
   use EctoSpectral.DataCase, async: false
 
+  alias EctoSpectral.LoadError
   alias EctoSpectral.Test.Account
+  alias EctoSpectral.Test.Limits
+  alias EctoSpectral.Test.Nickname
+  alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Settings
 
-  setup do
-    previous = Application.fetch_env(:spectra, :nil_fields)
-    Application.put_env(:spectra, :nil_fields, :null)
+  defp put_config(key, value) do
+    previous = Application.fetch_env(:spectra, key)
+    Application.put_env(:spectra, key, value)
 
     on_exit(fn ->
       case previous do
-        {:ok, value} -> Application.put_env(:spectra, :nil_fields, value)
-        :error -> Application.delete_env(:spectra, :nil_fields)
+        {:ok, value} -> Application.put_env(:spectra, key, value)
+        :error -> Application.delete_env(:spectra, key)
       end
     end)
   end
 
-  test "a nil field is stored as JSON null, not the string \"null\"" do
+  test "quoted_booleans: true loads literal booleans that older versions wrote as strings" do
+    type =
+      Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: EctoSpectral.Test.Consent, type: :t)
+
+    stored = %{"accepted" => "true"}
+
+    assert_raise LoadError, fn -> Ecto.Type.load(type, stored) end
+
+    put_config(:quoted_booleans, true)
+
+    assert {:ok, %{accepted: true}} == Ecto.Type.load(type, stored)
+    assert {:ok, %{"accepted" => true}} == Ecto.Type.dump(type, %{accepted: true})
+  end
+
+  test "a stored text that is too long in code points does not load" do
+    type =
+      Ecto.ParameterizedType.init(EctoSpectral.JSONB,
+        module: Nickname,
+        type: :t
+      )
+
+    assert {:ok, "\u00E9"} == Ecto.Type.load(type, "\u00E9")
+    assert_raise LoadError, fn -> Ecto.Type.load(type, "e\u0301") end
+  end
+
+  test "field_case: :camel changes the stored keys, except for a type with field_case: :none" do
+    put_config(:field_case, :camel)
+    limits = %Limits{max_items: 5}
+    camel = Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: Limits, type: :t)
+    stored = Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: Limits, type: :stored)
+
+    assert {:ok, %{"maxItems" => 5}} == Ecto.Type.dump(camel, limits)
+    # The old key is unknown, so the field gets its default.
+    assert {:ok, %Limits{max_items: 10}} == Ecto.Type.load(camel, %{"max_items" => 5})
+
+    assert {:ok, %{"max_items" => 5}} == Ecto.Type.dump(stored, limits)
+    assert {:ok, limits} == Ecto.Type.load(stored, %{"max_items" => 5})
+  end
+
+  test "nil_fields: :null stores a nil field as JSON null, not the string \"null\"" do
+    put_config(:nil_fields, :null)
     settings = %Settings{theme: :light, notifications: true, locale: nil}
 
     account =
@@ -574,5 +661,34 @@ defmodule EctoSpectral.PostgresNilFieldsTest do
              )
 
     assert TestRepo.get!(Account, account.id).required_settings == settings
+  end
+
+  test "float_decoding: :strict refuses the integer a large float reads back as" do
+    put_config(:float_decoding, :strict)
+
+    account =
+      TestRepo.insert!(%Account{required_settings: %Settings{}, number: %Numbers{value: 1.0e10}})
+
+    assert_raise LoadError, fn -> TestRepo.get!(Account, account.id) end
+  end
+
+  test "unknown_fields: :reject refuses unknown keys in a cast and in a stored document" do
+    put_config(:unknown_fields, :reject)
+
+    changeset =
+      Account.changeset(%Account{}, %{
+        "required_settings" => %{"them" => "dark"},
+        "prefs" => %{"them" => "dark"}
+      })
+
+    assert {"unknown_field at them", _opts} = changeset.errors[:required_settings]
+    assert {"unknown_field at them", _opts} = changeset.errors[:prefs]
+
+    account = TestRepo.insert!(%Account{required_settings: %Settings{}})
+    TestRepo.query!(~s|UPDATE accounts SET settings = '{"them":"dark"}'::jsonb|)
+
+    assert_raise LoadError, ~r/unknown_field at them/, fn ->
+      TestRepo.get!(Account, account.id)
+    end
   end
 end

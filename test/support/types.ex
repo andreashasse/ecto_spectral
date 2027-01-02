@@ -75,6 +75,13 @@ defmodule EctoSpectral.Test.Prefs do
   @type t :: %{optional(:theme) => :light | :dark, optional(:rows) => non_neg_integer()}
 end
 
+defmodule EctoSpectral.Test.Consent do
+  @moduledoc "A literal boolean, a nilable atom, and no required keys."
+  use Spectral
+
+  @type t :: %{optional(:accepted) => true, optional(:source) => atom()}
+end
+
 defmodule EctoSpectral.Test.Partial do
   @moduledoc "A type that exposes only some of its struct's fields."
   use Spectral
@@ -96,4 +103,24 @@ defmodule EctoSpectral.Test.Boxes do
 
   @type box(value) :: %{value: value}
   @type int_box :: box(integer())
+end
+
+defmodule EctoSpectral.Test.Limits do
+  @moduledoc "Field names of two words, for the field_case setting."
+  use Spectral
+
+  defstruct max_items: 10
+
+  @type t :: %__MODULE__{max_items: integer()}
+
+  spectral(field_case: :none)
+  @type stored :: %__MODULE__{max_items: integer()}
+end
+
+defmodule EctoSpectral.Test.Nickname do
+  @moduledoc "A text with a length limit."
+  use Spectral
+
+  spectral(type_parameters: %{max_length: 1})
+  @type t :: String.t()
 end

@@ -129,10 +129,15 @@ Ecto.Changeset.cast(account, %{"settings" => %{"theme" => "dark"}}, [:settings])
 A value containing a struct, an atom key or an atom value is taken as the typed value and
 kept as it is. Anything else is decoded as a document.
 
-- **A misspelled key is not an error.** Spectral ignores keys the type does not mention and
-  fills missing fields from the struct defaults, so `%{"them" => "dark"}` casts to the
+- **A misspelled key is not an error by default.** Spectral ignores keys the type does not
+  mention and fills missing fields from the struct defaults, so `%{"them" => "dark"}` casts to the
   defaults. A stored document with nothing in common with the type likewise loads as the
-  defaults. Validate anything the type does not express with `Ecto.Changeset`.
+  defaults. Validate anything the type does not express with `Ecto.Changeset`. With
+  `config :spectra, :unknown_fields, :reject` an unknown key is an error, also in documents
+  already stored.
+- **`config :spectra, :field_case, :camel` changes the keys of stored documents.** A document
+  stored with `max_items` then loads with the default of that field, or fails to load if the
+  field is required. Put `spectral field_case: :none` on each stored type to keep its keys.
 - **Fields a type leaves out survive until the row is written.** A type using Spectral's
   `only` still casts to the whole struct, and the excluded fields are dropped on write.
 - **A value valid both ways reads as it will after a reload.** With `:dark | String.t()`,
@@ -161,9 +166,8 @@ bug rather than user input. Pass `on_load_error: :error` to get Ecto's own `Argu
 instead, which names the field but not the reason.
 
 Postgres stores `jsonb` numbers as `numeric`, which drops exponent notation, so a `float()`
-of `1.0e10` reads back as the integer `10000000000` and stops matching `float()`. A column
-holding large-magnitude floats can fail to load data this type itself wrote.
-`on_load_error: :error` only changes which exception you get.
+of `1.0e10` reads back as the integer `10000000000`. It loads as `1.0e10`. With
+`config :spectra, :float_decoding, :strict` it fails to load.
 
 ### Embedded schemas
 

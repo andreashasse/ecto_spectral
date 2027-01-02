@@ -10,6 +10,7 @@ defmodule EctoSpectral.JSONBTest do
   alias EctoSpectral.JSONB
   alias EctoSpectral.LoadError
   alias EctoSpectral.Test.Boxes
+  alias EctoSpectral.Test.Consent
   alias EctoSpectral.Test.Modes
   alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Partial
@@ -175,6 +176,16 @@ defmodule EctoSpectral.JSONBTest do
     test "leaves a value alone when only one reading claims it" do
       assert JSONB.cast("other", @mode) == {:ok, "other"}
       assert JSONB.load("other", nil, @mode) == {:ok, "other"}
+    end
+
+    test "reports a document that is wrong when every key is optional" do
+      # Encoding ignores string keys, so it accepts any string-keyed map here
+      # and writes `{}`. That must not count as a reading of the value.
+      consent = JSONB.init(module: Consent, type: :t)
+
+      assert {:error, _opts} = JSONB.cast(%{"theme" => "mauve"}, @prefs)
+      assert {:error, _opts} = JSONB.cast(%{"accepted" => "true"}, consent)
+      assert JSONB.cast(%{"theme" => "dark"}, @prefs) == {:ok, %{theme: :dark}}
     end
 
     test "is no stricter than the type: an unmatched document casts to defaults" do

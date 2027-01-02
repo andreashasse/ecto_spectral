@@ -31,8 +31,13 @@ defmodule EctoSpectral.MixProject do
 
   defp deps do
     [
-      {:spectral, "~> 0.17.0"},
-      {:spectra, "~> 0.17.0"},
+      # TODO: revert both to hex versions once the next spectra and spectral are released.
+      {:spectral,
+       github: "andreashasse/spectral", ref: "5d588cafc5164b5fbe090be3d8ce2dd7752a329c"},
+      {:spectra,
+       github: "andreashasse/spectra",
+       ref: "0a2cb262630ac0097a87ae23f00bf2b477a3aa4a",
+       override: true},
       {:ecto, "~> 3.12"},
       # Only the tests talk to a database.
       {:ecto_sql, "~> 3.12", only: [:dev, :test]},

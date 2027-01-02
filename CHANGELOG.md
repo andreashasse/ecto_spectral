@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Requires the next releases of Spectral and spectra.
+- **Breaking**: The literal types `true` and `false` are stored as JSON booleans, not as the strings `"true"` and `"false"`. Documents already stored with the strings raise `EctoSpectral.LoadError`, or load as a string if the type also allows `String.t()`. `boolean()` is not affected. Update stored documents when you upgrade, for example for a type `%{accepted: true}` in the column `consent`:
+
+  ```sql
+  UPDATE accounts SET consent = jsonb_set(consent, '{accepted}', 'true')
+  WHERE consent->'accepted' = '"true"'
+  ```
+
+  Version 0.2.0 loads both forms. To run old and new code at the same time, set `config :spectra, :quoted_booleans, true` until the stored documents are updated.
+- **Breaking**: `min_length` and `max_length` count Unicode code points. Before, they counted visible characters, so a stored text with emoji or accented letters can now be too long and raise `EctoSpectral.LoadError`.
+- **Breaking**: With `float() | integer()`, a stored `1` loads as `1.0`. Put `integer()` first to keep it an integer.
+- `nil` in an `atom()` field is stored as `"nil"`, not as `null`. Documents stored with `null` still load, but a query that compares whole documents does not match them.
+- `cast/2` accepts a whole number for `float()` in a document.
+- The new setting `config :spectra, :field_case, :camel` also changes the keys of stored documents. Put `spectral field_case: :none` on each stored type to keep its keys.
+
+### Fixed
+- A large `float()` such as `1.0e10`, which Postgres returns as an integer, now loads.
+- `cast/2` returns an error for an invalid document when every key of a map type is optional. Before, it accepted the document and stored `{}`.
+
 ## [0.2.0] - 2026-10-31
 
 ### Changed
