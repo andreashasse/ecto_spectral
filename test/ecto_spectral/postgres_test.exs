@@ -602,7 +602,7 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
     end)
   end
 
-  test "quoted_booleans: :accept loads literal booleans that older versions wrote as strings" do
+  test "quoted_booleans: true loads literal booleans that older versions wrote as strings" do
     type =
       Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: EctoSpectral.Test.Consent, type: :t)
 
@@ -610,7 +610,7 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
 
     assert_raise LoadError, fn -> Ecto.Type.load(type, stored) end
 
-    put_config(:quoted_booleans, :accept)
+    put_config(:quoted_booleans, true)
 
     assert {:ok, %{accepted: true}} == Ecto.Type.load(type, stored)
     assert {:ok, %{"accepted" => true}} == Ecto.Type.dump(type, %{accepted: true})
