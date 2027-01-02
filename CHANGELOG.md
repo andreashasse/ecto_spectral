@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   WHERE consent->'accepted' = '"true"'
   ```
 
-  Version 0.2.0 loads both forms. To run old and new code at the same time, use [a codec that reads both forms](https://hexdocs.pm/spectral/readme.html#literal-booleans-from-older-versions) until the stored documents are updated.
+  Version 0.2.0 loads both forms. To run old and new code at the same time, set `config :spectra, :quoted_booleans, :accept` until the stored documents are updated.
 - **Breaking**: `min_length` and `max_length` count Unicode code points. Before, they counted visible characters, so a stored text with emoji or accented letters can now be too long and raise `EctoSpectral.LoadError`.
 - **Breaking**: With `float() | integer()`, a stored `1` loads as `1.0`. Put `integer()` first to keep it an integer.
 - `nil` in an `atom()` field is stored as `"nil"`, not as `null`. Documents stored with `null` still load, but a query that compares whole documents does not match them.

@@ -589,7 +589,6 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
   alias EctoSpectral.Test.Nickname
   alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Settings
-  alias EctoSpectral.Test.Yes
 
   defp put_config(key, value) do
     previous = Application.fetch_env(:spectra, key)
@@ -603,17 +602,17 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
     end)
   end
 
-  test "a codec loads both forms of a stored literal true and stores a boolean" do
+  test "quoted_booleans: :accept loads literal booleans that older versions wrote as strings" do
     type =
-      Ecto.ParameterizedType.init(EctoSpectral.JSONB,
-        module: Yes,
-        type: :consent
-      )
+      Ecto.ParameterizedType.init(EctoSpectral.JSONB, module: EctoSpectral.Test.Consent, type: :t)
 
-    for stored <- [true, "true"] do
-      assert {:ok, %{accepted: true}} == Ecto.Type.load(type, %{"accepted" => stored})
-    end
+    stored = %{"accepted" => "true"}
 
+    assert_raise LoadError, fn -> Ecto.Type.load(type, stored) end
+
+    put_config(:quoted_booleans, :accept)
+
+    assert {:ok, %{accepted: true}} == Ecto.Type.load(type, stored)
     assert {:ok, %{"accepted" => true}} == Ecto.Type.dump(type, %{accepted: true})
   end
 
