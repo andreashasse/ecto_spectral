@@ -33,7 +33,7 @@ defmodule EctoSpectral.MixProject do
     [
       # TODO: revert both to hex versions once the next spectra and spectral are released.
       {:spectral,
-       github: "andreashasse/spectral", ref: "528e72cf70e922b7ad426a37f5fd69238e79040a"},
+       github: "andreashasse/spectral", ref: "846c3160399b18e4290513c11e74b887c355c3e9"},
       {:spectra,
        github: "andreashasse/spectra",
        ref: "abc32a2beb6cf94ed6e93ce938e18e259b66bc35",

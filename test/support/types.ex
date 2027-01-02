@@ -116,3 +116,34 @@ defmodule EctoSpectral.Test.Limits do
   spectral(field_case: :none)
   @type stored :: %__MODULE__{max_items: integer()}
 end
+
+defmodule EctoSpectral.Test.Yes do
+  @moduledoc "A literal true that also loads the string that Spectral 0.17 wrote."
+  use Spectral.Codec
+  use Spectral
+
+  @type t :: true
+  @type consent :: %{accepted: t() | nil}
+
+  @impl Spectral.Codec
+  def encode(_format, _type_info, {:type, :t, 0}, _type, true, _config), do: {:ok, true}
+  def encode(_format, _type_info, _ref, _type, _data, _config), do: :continue
+
+  @impl Spectral.Codec
+  def decode(_format, _type_info, {:type, :t, 0}, _type, value, _config)
+      when value in [true, "true"],
+      do: {:ok, true}
+
+  def decode(_format, _type_info, _ref, _type, _input, _config), do: :continue
+
+  @impl Spectral.Codec
+  def schema(_format, _type_info, _ref, _type, _config), do: :continue
+end
+
+defmodule EctoSpectral.Test.Nickname do
+  @moduledoc "A text with a length limit."
+  use Spectral
+
+  spectral(type_parameters: %{max_length: 1})
+  @type t :: String.t()
+end

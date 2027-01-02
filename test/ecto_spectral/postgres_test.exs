@@ -586,8 +586,10 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
   alias EctoSpectral.LoadError
   alias EctoSpectral.Test.Account
   alias EctoSpectral.Test.Limits
+  alias EctoSpectral.Test.Nickname
   alias EctoSpectral.Test.Numbers
   alias EctoSpectral.Test.Settings
+  alias EctoSpectral.Test.Yes
 
   defp put_config(key, value) do
     previous = Application.fetch_env(:spectra, key)
@@ -599,6 +601,31 @@ defmodule EctoSpectral.PostgresSpectraConfigTest do
         :error -> Application.delete_env(:spectra, key)
       end
     end)
+  end
+
+  test "a codec loads both forms of a stored literal true and stores a boolean" do
+    type =
+      Ecto.ParameterizedType.init(EctoSpectral.JSONB,
+        module: Yes,
+        type: :consent
+      )
+
+    for stored <- [true, "true"] do
+      assert {:ok, %{accepted: true}} == Ecto.Type.load(type, %{"accepted" => stored})
+    end
+
+    assert {:ok, %{"accepted" => true}} == Ecto.Type.dump(type, %{accepted: true})
+  end
+
+  test "a stored text that is too long in code points does not load" do
+    type =
+      Ecto.ParameterizedType.init(EctoSpectral.JSONB,
+        module: Nickname,
+        type: :t
+      )
+
+    assert {:ok, "\u00E9"} == Ecto.Type.load(type, "\u00E9")
+    assert_raise LoadError, fn -> Ecto.Type.load(type, "e\u0301") end
   end
 
   test "field_case: :camel changes the stored keys, except for a type with field_case: :none" do
